@@ -46,4 +46,19 @@ public class BondeEntreeController {
             return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
+
+    @PutMapping("/{numberEntree}")
+    public ResponseEntity<?> update(
+            @PathVariable String numberEntree,
+            @RequestParam String numProduit,
+            @RequestParam Integer qteEntree,
+            @RequestParam String dateEntree) {
+
+        try {
+            BondeEntree be = new BondeEntree(numberEntree, numProduit, qteEntree, dateEntree);
+            return ResponseEntity.ok(stockService.saveBondeEntree(be));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
 }

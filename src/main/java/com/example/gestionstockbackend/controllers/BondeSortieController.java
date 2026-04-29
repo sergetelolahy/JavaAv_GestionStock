@@ -45,4 +45,24 @@ public class BondeSortieController {
             return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
+
+    @PutMapping("/{numberSortie}")
+    public ResponseEntity<?> update(
+            @PathVariable String numberSortie,
+            @RequestParam String numProduit,
+            @RequestParam Integer qteSortie,
+            @RequestParam String dateSortie) {
+        try {
+
+            BondeSortie bs = new BondeSortie(numberSortie, numProduit, qteSortie, dateSortie);
+
+            return ResponseEntity.ok(
+                    stockService.updateBondeSortie(bs)
+            );
+
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
 }

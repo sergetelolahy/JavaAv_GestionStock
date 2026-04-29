@@ -21,7 +21,9 @@ public class StockService {
     @Autowired
     private BondeSortieRepository bondeSortieRepository;
 
-    // ---------- Produits ----------
+    // =====================================================
+    // ================= PRODUITS ===========================
+    // =====================================================
     public List<Produit> getAllProduits() {
         return produitRepository.findAll();
     }
@@ -37,8 +39,10 @@ public class StockService {
     public Produit updateProduit(String numProduit, Produit produitDetails) {
         Produit produit = produitRepository.findById(numProduit)
                 .orElseThrow(() -> new RuntimeException("Produit non trouvé"));
+
         produit.setDesign(produitDetails.getDesign());
         produit.setStock(produitDetails.getStock());
+
         return produitRepository.save(produit);
     }
 
@@ -46,23 +50,32 @@ public class StockService {
         return produitRepository.rechercherParCodeOuDesign(keyword);
     }
 
-    // ---------- Bons d'entrée ----------
+    // =====================================================
+    // ================= BON ENTREE ========================
+    // =====================================================
     @Transactional
-    public BondeEntree saveBondeEntree(BondeEntree bondeEntree) {
-        Produit produit = produitRepository.findById(bondeEntree.getNumProduit())
+    public BondeEntree saveBondeEntree(BondeEntree be) {
+
+        Produit produit = produitRepository.findById(be.getNumProduit())
                 .orElseThrow(() -> new RuntimeException("Produit non trouvé"));
-        produit.setStock(produit.getStock() + bondeEntree.getQteEntree());
+
+        produit.setStock(produit.getStock() + be.getQteEntree());
         produitRepository.save(produit);
-        return bondeEntreeRepository.save(bondeEntree);
+
+        return bondeEntreeRepository.save(be);
     }
 
     public void deleteBondeEntree(String numberEntree) {
+
         BondeEntree be = bondeEntreeRepository.findById(numberEntree)
                 .orElseThrow(() -> new RuntimeException("Bon d'entrée non trouvé"));
+
         Produit produit = produitRepository.findById(be.getNumProduit())
                 .orElseThrow(() -> new RuntimeException("Produit non trouvé"));
+
         produit.setStock(produit.getStock() - be.getQteEntree());
         produitRepository.save(produit);
+
         bondeEntreeRepository.deleteById(numberEntree);
     }
 
@@ -70,26 +83,36 @@ public class StockService {
         return bondeEntreeRepository.findAll();
     }
 
-    // ---------- Bons de sortie ----------
+    // =====================================================
+    // ================= BON SORTIE ========================
+    // =====================================================
     @Transactional
-    public BondeSortie saveBondeSortie(BondeSortie bondeSortie) {
-        Produit produit = produitRepository.findById(bondeSortie.getNumProduit())
+    public BondeSortie saveBondeSortie(BondeSortie bs) {
+
+        Produit produit = produitRepository.findById(bs.getNumProduit())
                 .orElseThrow(() -> new RuntimeException("Produit non trouvé"));
-        if (produit.getStock() < bondeSortie.getQteSortie()) {
+
+        if (produit.getStock() < bs.getQteSortie()) {
             throw new RuntimeException("Stock insuffisant");
         }
-        produit.setStock(produit.getStock() - bondeSortie.getQteSortie());
+
+        produit.setStock(produit.getStock() - bs.getQteSortie());
         produitRepository.save(produit);
-        return bondeSortieRepository.save(bondeSortie);
+
+        return bondeSortieRepository.save(bs);
     }
 
     public void deleteBondeSortie(String numberSortie) {
+
         BondeSortie bs = bondeSortieRepository.findById(numberSortie)
                 .orElseThrow(() -> new RuntimeException("Bon de sortie non trouvé"));
+
         Produit produit = produitRepository.findById(bs.getNumProduit())
                 .orElseThrow(() -> new RuntimeException("Produit non trouvé"));
+
         produit.setStock(produit.getStock() + bs.getQteSortie());
         produitRepository.save(produit);
+
         bondeSortieRepository.deleteById(numberSortie);
     }
 
@@ -97,32 +120,107 @@ public class StockService {
         return bondeSortieRepository.findAll();
     }
 
-    // ---------- États et mouvements ----------
+    // =====================================================
+    // ================= UPDATE (AJOUTÉ) ===================
+    // =====================================================
+
+    @Transactional
+    public BondeEntree updateBondeEntree(BondeEntree be) {
+
+        BondeEntree old = bondeEntreeRepository.findById(be.getNumberEntree())
+                .orElseThrow(() -> new RuntimeException("Bon entrée introuvable"));
+
+        Produit produit = produitRepository.findById(be.getNumProduit())
+                .orElseThrow(() -> new RuntimeException("Produit non trouvé"));
+
+        // remettre ancien stock
+        Produit oldProduit = produitRepository.findById(old.getNumProduit())
+                .orElseThrow(() -> new RuntimeException("Produit ancien introuvable"));
+
+        oldProduit.setStock(oldProduit.getStock() - old.getQteEntree());
+
+        // appliquer nouveau
+        produit.setStock(produit.getStock() + be.getQteEntree());
+
+        produitRepository.save(oldProduit);
+        produitRepository.save(produit);
+
+        return bondeEntreeRepository.save(be);
+    }
+
+    @Transactional
+    public BondeSortie updateBondeSortie(BondeSortie bs) {
+
+        BondeSortie old = bondeSortieRepository.findById(bs.getNumberSortie())
+                .orElseThrow(() -> new RuntimeException("Bon sortie introuvable"));
+
+        Produit oldProduit = produitRepository.findById(old.getNumProduit())
+                .orElseThrow(() -> new RuntimeException("Produit ancien introuvable"));
+
+        Produit newProduit = produitRepository.findById(bs.getNumProduit())
+                .orElseThrow(() -> new RuntimeException("Produit non trouvé"));
+
+        // restaurer ancien stock
+        oldProduit.setStock(oldProduit.getStock() + old.getQteSortie());
+
+        // vérifier nouveau stock
+        if (newProduit.getStock() < bs.getQteSortie()) {
+            throw new RuntimeException("Stock insuffisant");
+        }
+
+        newProduit.setStock(newProduit.getStock() - bs.getQteSortie());
+
+        produitRepository.save(oldProduit);
+        produitRepository.save(newProduit);
+
+        return bondeSortieRepository.save(bs);
+    }
+
+    // =====================================================
+    // ================= MOUVEMENTS =========================
+    // =====================================================
     public List<Object[]> getEtatStockGlobal() {
-        // Retourne la liste des produits (design, stock)
+
         List<Produit> produits = produitRepository.findAll();
         List<Object[]> result = new ArrayList<>();
+
         for (Produit p : produits) {
             result.add(new Object[]{p.getDesign(), p.getStock()});
         }
+
         return result;
     }
 
     public Object[] getEtatStockByProduit(String numProduit) {
+
         Produit produit = produitRepository.findById(numProduit)
                 .orElseThrow(() -> new RuntimeException("Produit non trouvé"));
+
         return new Object[]{produit.getDesign(), produit.getStock()};
     }
 
     public List<Object[]> getMouvementsStock(String numProduit) {
-        // Chaque mouvement : [numeroBon, date, qteEntree, qteSortie]
+
         List<Object[]> mouvements = new ArrayList<>();
+
         for (BondeEntree be : bondeEntreeRepository.findByNumProduit(numProduit)) {
-            mouvements.add(new Object[]{be.getNumberEntree(), be.getDateEntree(), be.getQteEntree(), null});
+            mouvements.add(new Object[]{
+                    be.getNumberEntree(),
+                    be.getDateEntree(),
+                    be.getQteEntree(),
+                    null
+            });
         }
+
         for (BondeSortie bs : bondeSortieRepository.findByNumProduit(numProduit)) {
-            mouvements.add(new Object[]{bs.getNumberSortie(), bs.getDateSortie(), null, bs.getQteSortie()});
+            mouvements.add(new Object[]{
+                    bs.getNumberSortie(),
+                    bs.getDateSortie(),
+                    null,
+                    bs.getQteSortie()
+            });
         }
+
         return mouvements;
     }
 }
